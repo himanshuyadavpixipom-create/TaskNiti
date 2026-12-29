@@ -18,10 +18,15 @@ describe.skipIf(!configureTestDatabase())('allowRequest', () => {
 
   it('blocks after the limit and resets after the window', async () => {
     const { allowRequest } = await import('./rate-limit');
-    expect(await allowRequest(key, 2, 1)).toBe(true);
-    expect(await allowRequest(key, 2, 1)).toBe(true);
-    expect(await allowRequest(key, 2, 1)).toBe(false);
-    await new Promise((r) => setTimeout(r, 1200));
-    expect(await allowRequest(key, 2, 1)).toBe(true);
+    const { db } = await import('../db/index');
+    const { rateLimits } = await import('../db/schema');
+    const { eq, sql } = await import('drizzle-orm');
+    // Use a realistic window so network latency cannot expire it mid-test.
+    expect(await allowRequest(key, 2, 60)).toBe(true);
+    expect(await allowRequest(key, 2, 60)).toBe(true);
+    expect(await allowRequest(key, 2, 60)).toBe(false);
+    // Expire only our synthetic record using the database clock.
+    await db.update(rateLimits).set({ resetAt: sql`now() - interval '1 second'` }).where(eq(rateLimits.key, key));
+    expect(await allowRequest(key, 2, 60)).toBe(true);
   });
 });

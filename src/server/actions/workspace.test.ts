@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { configureTestDatabase } from '@/lib/test-database';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Role = 'owner' | 'manager' | 'member' | 'client';
@@ -20,7 +21,7 @@ vi.mock('@/lib/access', async () => {
   };
 });
 
-describe.skipIf(!process.env.DATABASE_URL)('server actions enforce the rules', () => {
+describe.skipIf(!configureTestDatabase())('server actions enforce the rules', () => {
   const stamp = crypto.randomUUID();
   const ownerId = `test-owner-${stamp}`;
   const memberId = `test-member-${stamp}`;

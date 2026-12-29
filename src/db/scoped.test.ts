@@ -1,8 +1,9 @@
 import 'dotenv/config';
+import { configureTestDatabase } from '@/lib/test-database';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const url = process.env.DATABASE_URL;
-if (!url) console.warn('Skipping workspace isolation tests: DATABASE_URL is missing.');
+const url = configureTestDatabase();
+if (!url) console.warn('Skipping workspace isolation tests: TASKNITI_TEST_DATABASE_URL is missing.');
 
 describe.skipIf(!url)('workspace isolation', () => {
   let cleanup: () => Promise<void>;

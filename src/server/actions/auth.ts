@@ -128,7 +128,7 @@ async function openInvite(token: string) {
     .select({ invite: invitations, company: workspaces.name, companySlug: workspaces.slug })
     .from(invitations)
     .innerJoin(workspaces, eq(workspaces.id, invitations.workspaceId))
-    .where(and(eq(invitations.tokenHash, inviteHash(token)), isNull(invitations.acceptedAt), gt(invitations.expiresAt, new Date())));
+    .where(and(eq(invitations.tokenHash, inviteHash(token)), isNull(invitations.acceptedAt), gt(invitations.expiresAt, new Date()), eq(workspaces.status, 'active')));
   return row;
 }
 
@@ -164,16 +164,16 @@ export async function acceptInvite(input: { token: string; name: string; passwor
 
   const joined = await db.transaction(async (tx) => {
     // Claiming the invite inside the transaction makes a link usable only once.
-    const claimed = await tx.update(invitations).set({ acceptedAt: new Date() }).where(and(eq(invitations.id, invite.id), isNull(invitations.acceptedAt))).returning({ id: invitations.id });
+    const claimed = await tx.update(invitations).set({ acceptedAt: new Date() }).where(and(eq(invitations.id, invite.id), isNull(invitations.acceptedAt), gt(invitations.expiresAt, new Date()))).returning({ id: invitations.id });
     if (!claimed.length) return false;
     await tx
       .insert(memberships)
       .values({ workspaceId: invite.workspaceId, userId, role: invite.role, designation: invite.designation })
-      .onConflictDoUpdate({ target: [memberships.workspaceId, memberships.userId], set: { status: 'active', role: invite.role, designation: invite.designation } });
+      .onConflictDoUpdate({ target: [memberships.workspaceId, memberships.userId], set: { status: 'active', role: invite.role, designation: invite.designation }, setWhere: eq(memberships.status, 'pending') });
     await tx.update(user).set({ emailVerified: true }).where(eq(user.id, userId));
     return true;
   });
-  if (!joined) return { ok: false, error: 'This invite was already used.' };
+  if (!joined) return { ok: false, error: 'This invite has expired or was already used.' };
   return { ok: true, company: row.company };
 }
 

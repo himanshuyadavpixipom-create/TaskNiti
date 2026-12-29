@@ -1,10 +1,11 @@
 import 'dotenv/config';
+import { configureTestDatabase } from '@/lib/test-database';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/db', () => import('../db/index'));
 vi.mock('@/db/schema', () => import('../db/schema'));
 
-describe.skipIf(!process.env.DATABASE_URL)('allowRequest', () => {
+describe.skipIf(!configureTestDatabase())('allowRequest', () => {
   const key = `test:${crypto.randomUUID()}`;
 
   afterAll(async () => {

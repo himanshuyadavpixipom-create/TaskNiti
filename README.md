@@ -30,3 +30,4 @@ src/app/         Routes: (marketing), (auth), (app)/{home,tasks,inbox,review,tea
 src/components/  brand, ui, shell, tasks, pages, marketing
 src/lib/         types, seed, store (demo), filters, utils
 ```
+

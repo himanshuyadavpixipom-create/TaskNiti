@@ -32,6 +32,20 @@ Open http://localhost:3000. To load demo data, set `SEED_USER_PASSWORD` to a dev
 
 **Never run the seed or integration tests on a production database.** For a production build, leave `DEV_FIXED_OTP` empty and configure a verified email provider and HTTPS base URL.
 
+## Email and deployment configuration
+
+For a self-hosted deployment, set `APP_URL` and `BETTER_AUTH_URL` to the instance's HTTPS URL, use a unique `BETTER_AUTH_SECRET`, and configure a dedicated database. Apply migrations before starting the server.
+
+Choose one email transport:
+
+- **Resend:** set `RESEND_API_KEY` and `EMAIL_FROM` to a verified sender.
+- **Gmail SMTP:** enable two-step verification for the sender account, create an app password, and set `GMAIL_SMTP_USER`, `GMAIL_SMTP_APP_PASSWORD` and `EMAIL_FROM` (the sender's address). Use a dedicated mailbox for testing or small deployments. Resend takes precedence if both providers are configured.
+- **Mailpit:** for local development only, use SMTP on localhost port 1025.
+
+Keep all credentials in your hosting provider's secret settings or an ignored local environment file. Do not put private data in the repository, examples, logs or screenshots. Leave `DEV_FIXED_OTP` unset in any deployed instance.
+
+The MIT license covers the source code and documentation, not the terms of any independently operated hosted service. Before running a public hosted service, configure its actual support contact, business details, data location, retention and pricing policies; the bundled marketing pages are not a completed compliance or billing setup.
+
 ## Verification
 
 ```bash

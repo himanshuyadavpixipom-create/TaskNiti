@@ -38,12 +38,14 @@ jobs:
       # Generate a reviewable, non-forced lockfile candidate only if this audit fails.
       # Never write back to the repository from the CI runner.
       - name: Generate compatible dependency update candidate
+        id: candidate
         if: failure()
         run: |
-          npm audit fix --package-lock-only --ignore-scripts || true
+          npm update better-auth next eslint-config-next vite semver --package-lock-only --ignore-scripts --no-audit
+          git diff --exit-code -- package.json package-lock.json && { echo 'No compatible dependency updates generated'; exit 1; } || test $? -eq 1
           git diff -- package.json package-lock.json
       - name: Upload dependency update candidate
-        if: failure()
+        if: failure() && steps.candidate.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: dependency-update-candidate

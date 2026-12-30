@@ -19,9 +19,11 @@ function render({ heading, body, action }: Message) {
   return `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto"><div style="background:#123738;color:#fff;padding:16px 20px;font-weight:700">TaskNiti</div><div style="padding:20px;color:#123738"><h1 style="font-size:20px">${escapeHtml(heading)}</h1><p>${escapeHtml(body)}</p>${button}</div></div>`;
 }
 
-/** Mailpit in development, Resend in production. */
+/** Mailpit in development; Resend or Gmail SMTP in production. */
 export async function sendMail(message: Message) {
-  const from = process.env.EMAIL_FROM ?? 'TaskNiti <hello@example.com>';
+  const gmailUser = process.env.GMAIL_SMTP_USER?.trim();
+  const gmailPassword = process.env.GMAIL_SMTP_APP_PASSWORD?.replace(/\s/g, '');
+  const from = process.env.EMAIL_FROM || (gmailUser ? `TaskNiti <${gmailUser}>` : 'TaskNiti <hello@example.com>');
   const html = render(message);
   if (process.env.RESEND_API_KEY) {
     const res = await fetch('https://api.resend.com/emails', {
@@ -32,7 +34,20 @@ export async function sendMail(message: Message) {
     if (!res.ok) throw new Error(`Email failed with status ${res.status}`);
     return;
   }
-  if (process.env.NODE_ENV === 'production') throw new Error('RESEND_API_KEY is missing.');
+  if (gmailUser || gmailPassword) {
+    if (!gmailUser || !gmailPassword) throw new Error('Gmail SMTP credentials are incomplete.');
+    await nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: { user: gmailUser, pass: gmailPassword },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    }).sendMail({ from, to: message.to, subject: message.subject, html });
+    return;
+  }
+  if (process.env.NODE_ENV === 'production') throw new Error('Configure Resend or Gmail SMTP to send email.');
   try {
     await nodemailer.createTransport({ host: 'localhost', port: 1025 }).sendMail({ from, to: message.to, subject: message.subject, html });
   } catch {

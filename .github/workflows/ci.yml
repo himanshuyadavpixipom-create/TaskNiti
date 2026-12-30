@@ -34,24 +34,4 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm audit --omit=dev --audit-level=high
-
-      # Generate a reviewable, non-forced lockfile candidate only if this audit fails.
-      # Never write back to the repository from the CI runner.
-      - name: Generate compatible dependency update candidate
-        id: candidate
-        if: failure()
-        run: |
-          candidate_dir="$(mktemp -d)"
-          cp package.json "$candidate_dir/"
-          (cd "$candidate_dir"; npm install --package-lock-only --ignore-scripts --no-audit; npm audit --omit=dev --audit-level=high)
-          cp "$candidate_dir/package-lock.json" package-lock.json
-          git diff -- package.json package-lock.json
-      - name: Upload dependency update candidate
-        if: failure() && steps.candidate.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: dependency-update-candidate
-          path: |
-            package.json
-            package-lock.json
-          retention-days: 3
+      - run: npm audit --audit-level=high

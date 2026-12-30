@@ -41,8 +41,10 @@ jobs:
         id: candidate
         if: failure()
         run: |
-          npm update better-auth next eslint-config-next vite semver --package-lock-only --ignore-scripts --no-audit
-          git diff --exit-code -- package.json package-lock.json && { echo 'No compatible dependency updates generated'; exit 1; } || test $? -eq 1
+          candidate_dir="$(mktemp -d)"
+          cp package.json "$candidate_dir/"
+          (cd "$candidate_dir"; npm install --package-lock-only --ignore-scripts --no-audit; npm audit --omit=dev --audit-level=high)
+          cp "$candidate_dir/package-lock.json" package-lock.json
           git diff -- package.json package-lock.json
       - name: Upload dependency update candidate
         if: failure() && steps.candidate.outcome == 'success'
